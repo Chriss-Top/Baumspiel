@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1d3b1f">
-<title>Baumspiel – Fressmaul &amp; Jet</title>
+<title>Baumspiel – Fressmaul &amp; Jet (Version 1.3)</title>
 <style>
   html, body { margin: 0; height: 100%; background: #1d3b1f; overflow: hidden; }
   html, body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
@@ -24,6 +24,7 @@
 //  Spieler 2: Pfeiltasten  (+ Enter = Wirbel im Jet)
 // ============================================================
 
+const VERSION = '1.3';                 // bei jeder Änderung hochzählen
 const VW = 1280, VH = 720;                 // logische Bildschirmgröße
 const FONT = '"Comic Sans MS","Chalkboard SE","Comic Neue","Trebuchet MS",sans-serif';
 const T1 = 5;          // so viele böse Bäume -> erster Jet
@@ -1929,6 +1930,10 @@ function drawTitle() {
   text(touchMode ? 'Ein Handy, zwei Kinder: Jeder spielt auf seiner Bildschirmseite!' : 'Esc = Pause    M = Ton an/aus', VW / 2, 650, 20, '#ddd');
 }
 
+function drawVersion() {
+  text(`Version ${VERSION}`, VW - 16, VH - 18, 18, '#ffffffcc', 'right');
+}
+
 function drawSelect() {
   ctx.fillStyle = 'rgba(10,30,15,.7)';
   ctx.fillRect(0, 0, VW, VH);
@@ -2062,6 +2067,7 @@ function frame(now) {
   if (state === 'title') drawTitle();
   if (state === 'select') drawSelect();
   if (state === 'pause') drawPause();
+  if (state === 'title' || state === 'select' || state === 'pause') drawVersion();
   if (state === 'win') drawWin();
 
   ctx.restore();

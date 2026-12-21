@@ -1,4 +1,4 @@
-# Baumspiel – Fressmaul & Jet
+# Baumspiel – Fressmaul & Jet (Version 1.3)
 
 Ein Browserspiel für zwei Kinder (ab ca. 6 Jahren) an einer Tastatur.
 
