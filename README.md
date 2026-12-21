@@ -1,4 +1,4 @@
-# Baumspiel – Fressmaul & Jet (Version 1.3)
+# Baumspiel – Fressmaul & Jet (Version 1.4)
 
 Ein Browserspiel für zwei Kinder (ab ca. 6 Jahren) an einer Tastatur.
 
@@ -38,4 +38,9 @@ Die Auswahl wird im Browser gespeichert.
 5. Der Jet schießt **automatisch Raketen** auf böse Bäume.
 6. **Wirbel-Notfalltaste:** Der Jet schleudert wild herum, und eine Regenbogenwelle verwandelt alle bösen Bäume auf dem Bildschirm in liebe Bäume. Danach muss der Wirbel ein paar Sekunden aufladen (Regenbogen-Balken oben).
 7. Nach **10** bösen Bäumen bekommt auch der andere Spieler seinen Jet.
-8. Fliegt beide durch den **Regenbogen-Ring (ZIEL)** – geschafft!
+8. Sobald **beide im Jet** sitzen, kommt in jedem Level ein **grüner Kobold auf einem Gleiter**. Er wirft Glibber-Bomben auf die lieben Bäume – getroffene Bäume werden traurig.
+   - Die Jets schießen automatisch Raketen auf ihn, man kann ihn auch **rammen** oder mit dem **Wirbel** treffen (zählt doppelt).
+   - Fliegt man in eine Glibber-Bombe, ist sie **abgefangen**.
+   - Fliegt man über einen traurigen Baum, wird er wieder froh.
+   - Ist der Lebensbalken des Kobolds leer, fliegt er mit dem Regenschirm davon – und das **Ziel öffnet sich** (vorher ist es mit einem Schloss zu).
+9. Fliegt beide durch den **Regenbogen-Ring (ZIEL)** – geschafft!
