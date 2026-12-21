@@ -28,6 +28,7 @@ Die Auswahl wird im Browser gespeichert.
 - **Laufbaum** – spaziert herum und rennt weg, wenn man kommt. Fangen!
 - **Riesenbaum** – groß, braucht länger zum Fressen, zählt doppelt.
 - **Schleichbaum** – tut so, als wäre er ein lieber Baum (schielende Augen!), und zeigt sich erst, wenn man nah kommt.
+- **Unendlich-Großbaum** – größer als alle anderen Bäume, mit goldenen Dornen und leuchtendem ∞-Zeichen. Er schießt mit **Ultra-Riesenmatsch** (große Matschkugel mit Gesicht, macht länger schwindelig). Ihn aufzufressen dauert lange – aber dann gibt es **sofort einen Jet** (und 3 Punkte). Pro Level gibt es einen, ab Level 3 zwei.
 
 ## So geht's
 1. Lauft durch den Wald. Geht ihr nah an einen bösen Baum, frisst ihn euer **Fressmaul** automatisch auf.
