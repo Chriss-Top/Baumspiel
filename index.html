@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1d3b1f">
-<title>Baumspiel – Fressmaul &amp; Jet (Version 1.4)</title>
+<title>Baumspiel – Fressmaul &amp; Jet (Version 1.5)</title>
 <style>
   html, body { margin: 0; height: 100%; background: #1d3b1f; overflow: hidden; }
   html, body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
@@ -24,7 +24,7 @@
 //  Spieler 2: Pfeiltasten  (+ Enter = Wirbel im Jet)
 // ============================================================
 
-const VERSION = '1.4';                 // bei jeder Änderung hochzählen
+const VERSION = '1.5';                 // bei jeder Änderung hochzählen
 const VW = 1280, VH = 720;                 // logische Bildschirmgröße
 const FONT = '"Comic Sans MS","Chalkboard SE","Comic Neue","Trebuchet MS",sans-serif';
 const T1 = 5;          // so viele böse Bäume -> erster Jet
@@ -360,8 +360,10 @@ const KINDS = {
   walker:  { name: 'Laufbaum' },
   giant:   { name: 'Riesenbaum' },
   sneak:   { name: 'Schleichbaum' },
-  ultra:   { name: 'Unendlich-Großbaum' }
+  ultra:   { name: 'Unendlich-Großbaum' },
+  mega:    { name: 'Unendlich-Unendlich-Baum' }
 };
+const isHuge = t => t.kind === 'ultra' || t.kind === 'mega';
 function randomKind() {
   const r = Math.random();
   if (r < 0.4) return 'stachel';
@@ -382,7 +384,7 @@ function makeLevel(n) {
   for (let x = -40; x <= W + 40; x += 30) pathPts.push([x, pathY(x)]);
 
   const startX = 160, startY = pathY(160);
-  const free = (x, y, d) => !trees.some(t => dist(t.x, t.y, x, y) < d + (t.kind === 'ultra' ? 170 : 0));
+  const free = (x, y, d) => !trees.some(t => dist(t.x, t.y, x, y) < d + (t.kind === 'mega' ? 380 : t.kind === 'ultra' ? 170 : 0));
   const awayFromSpecial = (x, y, d1, d2) =>
     dist(x, y, startX, startY) > d1 && dist(x, y, goal.x, goal.y) > d2;
 
@@ -408,6 +410,12 @@ function makeLevel(n) {
     uy = clamp(uy, 330, H - 140);
     trees = trees.filter(t => dist(t.x, t.y, ux, uy) > 260);
     trees.push(makeTree(ux, uy, true, 'ultra'));
+  }
+  // Der Unendlich-Unendlich-Baum: so riesig, dass man ihn schon am Start sieht
+  {
+    const mx = 1150, my = clamp(pathY(1150) + 330, 950, H - 60);
+    trees = trees.filter(t => dist(t.x, t.y, mx, my) > 380);
+    trees.push(makeTree(mx, my, true, 'mega'));
   }
   // liebe Bäume
   const N = Math.floor(W / 62);
@@ -439,11 +447,12 @@ function makeTree(x, y, evil, kind = 'stachel') {
   let size = evil ? rand(0.95, 1.15) : rand(0.85, 1.3);
   if (kind === 'giant') size = rand(1.45, 1.6);
   if (kind === 'ultra') size = 2.5;
+  if (kind === 'mega') size = 5;
   if (kind === 'walker') size = rand(0.9, 1.05);
   return {
     x, y, evil, kind, size,
     phase: rand(0, 10), alive: true, eater: null, eatT: 0, targeted: false,
-    happy: 0, cool: 0, mudCd: kind === 'ultra' ? rand(2, 3.5) : rand(2.5, 6), throwT: 0,
+    happy: 0, cool: 0, mudCd: kind === 'mega' ? rand(2, 3) : kind === 'ultra' ? rand(2, 3.5) : rand(2.5, 6), throwT: 0,
     shade: Math.floor(rand(0, 3)), fruit: !evil && Math.random() < 0.25,
     hidden: kind === 'sneak', revealT: 0, converted: false,
     legT: 0, fleeing: false, wx: x, wy: y, wt: 0
@@ -585,7 +594,7 @@ function updateMouth(p, dt) {
     }
   } else if (p.eating) {
     const t = p.eating;
-    t.eatT += dt / (t.kind === 'ultra' ? 2.6 : t.kind === 'giant' ? 1.6 : 0.75);
+    t.eatT += dt / (t.kind === 'mega' ? 5 : t.kind === 'ultra' ? 2.6 : t.kind === 'giant' ? 1.6 : 0.75);
     tx = t.x; ty = t.y - 45 * t.size * (1 - t.eatT);
     p.chompT -= dt;
     if (p.chompT <= 0) {
@@ -618,7 +627,7 @@ function addScore(p, n) {
   p.score += n;
 }
 
-function treePoints(t) { return t.kind === 'ultra' ? 3 : t.kind === 'giant' ? 2 : 1; }
+function treePoints(t) { return t.kind === 'mega' ? 5 : t.kind === 'ultra' ? 3 : t.kind === 'giant' ? 2 : 1; }
 
 function ultraReward(p) {
   // Wer einen Unendlich-Großbaum besiegt, kriegt SOFORT einen Jet
@@ -633,16 +642,25 @@ function ultraReward(p) {
   }
 }
 
+function megaWave(t, p) {
+  // Regenbogenwelle: alle bösen Bäume im Bild werden lieb
+  const targets = trees.filter(o => o.alive && o.evil && !o.eater && onScreen(o.x, o.y - 40, 30));
+  waves.push({ x: t.x, y: t.y - 200, r: 0, life: 1.8, targets, owner: p });
+  sfx.wirbel();
+  showBanner('UNENDLICH-UNENDLICH-BAUM besiegt! Sofort ein Jet – und alle Bäume werden lieb!', '#ffe14d', 5);
+}
+
 function killTree(t, p, how) {
   const pts = treePoints(t);
   addScore(p, pts);
   const cx = t.x, cy = t.y - 60 * t.size;
   burst(cx, cy, 22, ['#4b2d63', '#7b4f9d', '#5b3a29', '#2e7d32'], { up: 120 });
   burst(cx, cy, 8, ['#ffe14d', '#ffffff'], { type: 'star', g: 0 });
-  floatText(cx, cy - 40, (how === 'eat' ? 'Mampf!' : 'BUMM!') + (pts > 1 ? ` +${pts}` : ''), how === 'eat' ? '#ffe14d' : '#ffb347', t.kind === 'ultra' ? 60 : 40);
-  if (t.kind === 'ultra') {
-    burst(cx, cy, 60, ['#ffd54f', '#ffffff', '#ff5252', '#4a1420'], { type: 'star', g: 0, max: 450, size: 1.5 });
+  floatText(cx, cy - 40, (how === 'eat' ? 'Mampf!' : 'BUMM!') + (pts > 1 ? ` +${pts}` : ''), how === 'eat' ? '#ffe14d' : '#ffb347', t.kind === 'mega' ? 80 : t.kind === 'ultra' ? 60 : 40);
+  if (isHuge(t)) {
+    burst(cx, cy, t.kind === 'mega' ? 120 : 60, ['#ffd54f', '#ffffff', '#ff5252', '#7c4dff'], { type: 'star', g: 0, max: t.kind === 'mega' ? 700 : 450, size: 1.5 });
     ultraReward(p);
+    if (t.kind === 'mega') megaWave(t, p);
   }
   // An der Stelle wächst ein lieber kleiner Baum (Setzling)
   decos.push({ x: t.x, y: t.y, type: 99, c: '#4caf50', s: 1 });
@@ -659,7 +677,7 @@ function convertTree(t, p) {
   t.fruit = true;
   t.shade = Math.floor(rand(0, 3));
   addScore(p, treePoints(t));
-  if (t.kind === 'ultra') ultraReward(p);
+  if (isHuge(t)) ultraReward(p);
   burst(t.x, t.y - 80 * t.size, 6, ['#ff5fa2', '#ff8fc8'], { type: 'heart', g: -60, min: 30, max: 120, size: 1.8 });
   burst(t.x, t.y - 80 * t.size, 12, ['#fff59d', '#ffffff', '#80deea', '#ffab40'], { type: 'star', g: 0 });
   floatText(t.x, t.y - 150 * t.size, 'Lieb!', '#ff8fc8', 34);
@@ -1029,6 +1047,7 @@ function updateTrees(dt) {
       if (t.fleeing && onScreen(t.x, t.y, -50)) hint('walker', 'Ein Laufbaum! Der rennt weg – fang ihn!', '#ffab91');
     }
     if (t.kind === 'giant' && onScreen(t.x, t.y, -80)) hint('giant', 'Ein Riesenbaum! Der zählt doppelt!', '#80deea');
+    if (t.kind === 'mega' && onScreen(t.x, t.y - 300, 0)) hint('mega', 'Seht ihr den RIESIGEN Baum? Das ist der UNENDLICH-UNENDLICH-BAUM!', '#b388ff');
     if (t.kind === 'ultra' && onScreen(t.x, t.y - 150, -60)) hint('ultra', 'Ein UNENDLICH-GROSSBAUM! Friss ihn – dann gibt es sofort einen Jet!', '#ffd54f');
   }
 }
@@ -1043,7 +1062,8 @@ function updateMud(dt) {
     t.mudCd = rand(3.5, 6.5) / (1 + (level - 1) * 0.12);
     if (!onScreen(t.x, t.y, -40)) continue;
     if (t.kind === 'ultra') t.mudCd = rand(2.6, 4);
-    let target = null, bd = t.kind === 'ultra' ? 560 : t.kind === 'giant' ? 420 : 360;
+    if (t.kind === 'mega') t.mudCd = rand(3, 4.5);
+    let target = null, bd = t.kind === 'mega' ? 720 : t.kind === 'ultra' ? 560 : t.kind === 'giant' ? 420 : 360;
     for (const p of players) {
       if (p.mode !== 'foot') continue;
       const d = dist(p.x, p.y, t.x, t.y);
@@ -1052,10 +1072,10 @@ function updateMud(dt) {
     if (!target) continue;
     const sx = t.x, sy = t.y - 70 * t.size;
     const a = Math.atan2(target.y - 20 - sy, target.x - sx);
-    const sp = (t.kind === 'ultra' ? 100 : t.kind === 'giant' ? 115 : 140) + level * 10;
-    const ultra = t.kind === 'ultra';
-    muds.push({ x: sx, y: sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: ultra ? 5.5 : 3.2, r: ultra ? 30 : t.kind === 'giant' ? 14 : 9, ultra });
-    if (ultra) { sfx.ultraThrow(); floatText(sx, sy - 40, 'Ultra-Riesenmatsch!', '#d7a86e', 30); }
+    const sp = (t.kind === 'mega' ? 90 : t.kind === 'ultra' ? 100 : t.kind === 'giant' ? 115 : 140) + level * 10;
+    const ultra = isHuge(t), mega = t.kind === 'mega';
+    muds.push({ x: sx, y: sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: mega ? 8 : ultra ? 5.5 : 3.2, r: mega ? 46 : ultra ? 30 : t.kind === 'giant' ? 14 : 9, ultra, mega });
+    if (ultra) { sfx.ultraThrow(); floatText(sx, sy - 40, mega ? 'Unendlich-Matsch!' : 'Ultra-Riesenmatsch!', mega ? '#b388ff' : '#d7a86e', mega ? 38 : 30); }
     t.throwT = 0.5;
     sfx.throwMud();
   }
@@ -1067,15 +1087,15 @@ function updateMud(dt) {
     let hit = false;
     for (const p of players) {
       if (p.mode === 'foot' && p.dizzy <= 0 && dist(m.x, m.y, p.x, p.y - 22) < 13 + m.r) {
-        p.dizzy = m.ultra ? 2.2 : 1.4;
+        p.dizzy = m.mega ? 2.6 : m.ultra ? 2.2 : 1.4;
         hit = true;
-        floatText(p.x, p.y - 90, m.ultra ? 'Ultra-Igitt!' : 'Igitt!', '#c28a5a', m.ultra ? 38 : 30);
+        floatText(p.x, p.y - 90, m.mega ? 'Unendlich-Igitt!' : m.ultra ? 'Ultra-Igitt!' : 'Igitt!', '#c28a5a', m.ultra ? 38 : 30);
       }
     }
     if (hit || m.life <= 0) {
       muds.splice(i, 1);
       burst(m.x, m.y, m.ultra ? 40 : 12, ['#6d4c2f', '#8d6e4f', '#4e342e'], { g: 300, max: m.ultra ? 320 : 150, size: m.ultra ? 1.8 : 1 });
-      if (m.ultra) { decos.push({ x: m.x, y: m.y + 10, type: 98, s: 1, c: '' }); sfx.splat(); }
+      if (m.ultra) { decos.push({ x: m.x, y: m.y + 10, type: 98, s: m.mega ? 1.6 : 1, c: '' }); sfx.splat(); }
       if (hit) sfx.splat();
     }
   }
@@ -1181,8 +1201,8 @@ function drawGround() {
     if (!onScreen(d.x, d.y, 30)) continue;
     const s = d.s;
     if (d.type === 98) { // Matschpfütze vom Ultra-Riesenmatsch
-      ellipse(d.x, d.y, 38, 14, 'rgba(93,64,40,.75)');
-      ellipse(d.x - 10, d.y - 3, 14, 5, 'rgba(141,110,79,.8)');
+      ellipse(d.x, d.y, 38 * d.s, 14 * d.s, 'rgba(93,64,40,.75)');
+      ellipse(d.x - 10 * d.s, d.y - 3 * d.s, 14 * d.s, 5 * d.s, 'rgba(141,110,79,.8)');
       continue;
     }
     if (d.type === 99) { // Setzling, wo ein böser Baum war
@@ -1288,7 +1308,8 @@ const PAL = {
   stachel: { crown: '#3e2453', mid: '#55306f', hi: '#64407e', trunk: '#5b3a29', arm: '#4a2f22' },
   giant:   { crown: '#1d3340', mid: '#28495c', hi: '#355f75', trunk: '#4a3328', arm: '#3b281f' },
   sneak:   { crown: '#1f4424', mid: '#2f6b37', hi: '#3d8346', trunk: '#6b4630', arm: '#55371f' },
-  ultra:   { crown: '#2a0f12', mid: '#4a1420', hi: '#6d2030', trunk: '#3a2418', arm: '#2b1a12' }
+  ultra:   { crown: '#2a0f12', mid: '#4a1420', hi: '#6d2030', trunk: '#3a2418', arm: '#2b1a12' },
+  mega:    { crown: '#0d0726', mid: '#1f1150', hi: '#33207a', trunk: '#2a1c14', arm: '#20140e' }
 };
 
 function drawSpikyBody(t, pal) {
@@ -1319,11 +1340,21 @@ function drawSpikyBody(t, pal) {
   }
   ctx.stroke();
   ctx.translate(Math.sin(time * 7 + t.phase) * 1.5, 0);
-  if (t.kind === 'ultra') {
-    // rote Glut und goldene Riesendornen hinter der Krone
+  if (isHuge(t)) {
+    // Glut und goldene Riesendornen hinter der Krone
+    const mega = t.kind === 'mega';
     ctx.globalAlpha = 0.25 + Math.sin(time * 3) * 0.1;
-    circle(0, -92, 78, '#ff1744');
+    circle(0, -92, mega ? 84 : 78, mega ? '#7c4dff' : '#ff1744');
     ctx.globalAlpha = 1;
+    if (mega) {
+      // zweiter, regenbogenfarbiger Dornenkranz
+      const rb = ['#ff5252', '#ff9800', '#ffeb3b', '#4caf50', '#2196f3', '#9c27b0'];
+      for (let i = 0; i < 30; i++) {
+        const a = i * Math.PI / 15 - time * 0.15;
+        tri(Math.cos(a - 0.08) * 66, -92 + Math.sin(a - 0.08) * 59, Math.cos(a + 0.08) * 66, -92 + Math.sin(a + 0.08) * 59,
+            Math.cos(a) * 82, -92 + Math.sin(a) * 74, rb[i % 6]);
+      }
+    }
     ctx.fillStyle = '#c9a227';
     ctx.beginPath();
     for (let i = 0; i < 24; i++) {
@@ -1343,16 +1374,25 @@ function drawSpikyBody(t, pal) {
   ctx.closePath(); ctx.fill();
   circle(0, -92, 36, pal.mid);
   circle(-14, -108, 12, pal.hi);
-  if (t.kind === 'giant' || t.kind === 'ultra') {
+  if (t.kind === 'mega') {
+    // funkelnde Sterne in der Krone – wie der Nachthimmel
+    for (let i = 0; i < 14; i++) {
+      const a = i * 2.4, r = 14 + (i * 7) % 34;
+      const tw = 0.6 + 0.4 * Math.sin(time * 4 + i * 1.7);
+      drawStar(Math.cos(a) * r, -92 + Math.sin(a) * r * 0.85, 2.6 * tw, i % 3 ? '#ffffff' : '#ffd54f', time + i);
+    }
+  }
+  if (t.kind === 'giant' || isHuge(t)) {
     // Hörner
     tri(-26, -118, -18, -126, -34, -150, '#e0d6c2');
     tri(26, -118, 18, -126, 34, -150, '#e0d6c2');
   }
   evilFace(0, -94, t.throwT > 0);
-  if (t.kind === 'ultra') {
-    // leuchtendes Unendlich-Zeichen auf der Stirn
+  if (isHuge(t)) {
+    // leuchtendes Unendlich-Zeichen auf der Stirn (beim Größten gleich zwei)
+    for (const ox of (t.kind === 'mega' ? [-15, 15] : [0])) {
     ctx.save();
-    ctx.translate(0, -122);
+    ctx.translate(ox, -122);
     ctx.shadowColor = '#ffd54f'; ctx.shadowBlur = 12;
     ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 4;
     ctx.beginPath();
@@ -1363,6 +1403,7 @@ function drawSpikyBody(t, pal) {
     }
     ctx.stroke();
     ctx.restore();
+    }
   }
   if (t.kind === 'sneak') {
     // Blätter-Tarnung, die noch dranhängt
@@ -1925,6 +1966,7 @@ function drawWorld() {
     ellipse(m.x, m.y + 20, m.r * 0.9, 3, 'rgba(0,0,0,.2)');
     circle(m.x, m.y, m.r, '#6d4c2f');
     circle(m.x - m.r / 3, m.y - m.r / 3, m.r / 3, '#8d6e4f');
+    if (m.mega) { ctx.globalAlpha = 0.35; circle(m.x, m.y, m.r + 8, '#7c4dff'); ctx.globalAlpha = 1; circle(m.x, m.y, m.r, '#5d4037'); }
     if (m.ultra) {
       circle(m.x + m.r / 3, m.y + m.r / 4, m.r / 4, '#4e342e');
       circle(m.x - m.r / 2.5, m.y - m.r / 2, m.r / 8, '#fff8');
@@ -2278,14 +2320,16 @@ function drawSelect() {
     ['Laufbaum', 'rennt weg!', { kind: 'walker', legT: time * 10, fleeing: true }],
     ['Riesenbaum', 'zählt doppelt', { kind: 'giant' }],
     ['Schleichbaum', 'tut so, als wär er lieb', { kind: 'sneak' }],
-    ['Unendlich-Großbaum', 'auffressen = sofort Jet!', { kind: 'ultra' }]
+    ['Unendlich-Großbaum', 'auffressen = sofort Jet!', { kind: 'ultra' }],
+    ['Unendlich-Unendlich-Baum', 'der allergrößte!', { kind: 'mega' }]
   ];
   demo.forEach(([n, d, o], i) => {
-    const y = 232 + i * 79;
-    const t = Object.assign({ x: mx - 130, y, size: o.kind === 'ultra' ? 0.5 : o.kind === 'giant' ? 0.45 : 0.38, phase: i, eater: null, throwT: 0, revealT: 0, legT: 0, fleeing: false }, o);
+    const y = 222 + i * 67;
+    const t = Object.assign({ x: mx - 130, y, size: o.kind === 'mega' ? 0.42 : o.kind === 'ultra' ? 0.4 : o.kind === 'giant' ? 0.36 : 0.32, phase: i, eater: null, throwT: 0, revealT: 0, legT: 0, fleeing: false }, o);
     drawEvilTree(t);
-    text(n, mx - 80, y - 44, o.kind === 'ultra' ? 22 : 24, o.kind === 'ultra' ? '#ffd54f' : '#fff', 'left');
-    text(d, mx - 80, y - 18, 18, '#ddd', 'left');
+    const big = isHuge(o);
+    text(n, mx - 80, y - 40, big ? 19 : 22, o.kind === 'mega' ? '#b388ff' : big ? '#ffd54f' : '#fff', 'left');
+    text(d, mx - 80, y - 17, 17, '#ddd', 'left');
   });
   startButton(650, touchMode ? 'Hier tippen = Los geht\'s!' : 'LEERTASTE = Los geht\'s!');
 }
